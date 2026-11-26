@@ -1,0 +1,180 @@
+<div class="hxwrap" style="height: 612px">
+  <div class="hxpanel" style="transform: scale(0.842262); top: 56px; left: 37px">
+    <span class="jack usb" style="left: 190px; top: -3px"></span>
+    <span class="jlabel" style="left: 190px; top: -34px">USB</span>
+    <span class="jack" style="left: 330px; top: -13px"></span>
+    <span class="jlabel" style="left: 330px; top: -34px">RIGHT</span>
+    <span class="jack" style="left: 425px; top: -13px"></span>
+    <span class="jlabel" style="left: 425px; top: -34px">L/MONO</span>
+    <span class="jack" style="left: 565px; top: -13px"></span>
+    <span class="jlabel" style="left: 565px; top: -34px">RIGHT</span>
+    <span class="jack" style="left: 660px; top: -13px"></span>
+    <span class="jlabel" style="left: 660px; top: -34px">L/MONO</span>
+    <span class="jack" style="left: 800px; top: -13px"></span>
+    <span class="jlabel" style="left: 800px; top: -34px">FS 4/5</span>
+    <span class="jlabel grp" style="left: 377px; top: -54px">OUTPUT</span>
+    <span class="jlabel grp" style="left: 612px; top: -54px">INPUT</span>
+    <span class="jlabel grp" style="left: 800px; top: -54px">EXP 1/2</span>
+    <span class="jack side din" style="left: -3px; top: 105px"></span>
+    <span class="jlabel vert" style="left: -30px; top: 105px">MIDI IN</span>
+    <span class="jack side din" style="left: -3px; top: 190px"></span>
+    <span class="jlabel vert" style="left: -30px; top: 190px"> MIDI OUT/THRU </span>
+    <span class="jack side" style="left: -11px; top: 330px"></span>
+    <span class="jlabel vert" style="left: -30px; top: 330px">PHONES</span>
+    <span class="jack side right" style="left: 931px; top: 105px"></span>
+    <span class="jlabel vert" style="left: 950px; top: 105px"> RETURN R </span>
+    <span class="jack side right" style="left: 931px; top: 215px"></span>
+    <span class="jlabel vert" style="left: 950px; top: 215px"> RETURN L/MONO </span>
+    <span class="jack side right" style="left: 931px; top: 330px"></span>
+    <span class="jlabel vert" style="left: 950px; top: 330px">SEND</span>
+    <div class="bezel" style="left: 275px; top: 175px">
+      <div class="lcd" id="lcd">
+        <div class="snapicon" title="Snapshot">–</div>
+        <div class="pn">---</div>
+        <div class="pname">Pick a preset</div>
+        <div class="chainline"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="fsl">
+          <div style="color: rgb(154, 123, 255)">
+            <span>FS1</span>
+            <b class="" style="border-color: rgb(154, 123, 255)"></b>
+          </div>
+          <div style="color: rgb(60, 207, 107)">
+            <span>FS2</span>
+            <b class="" style="border-color: rgb(60, 207, 107)"></b>
+          </div>
+          <div style="color: rgb(255, 74, 61)">
+            <span>FS3</span>
+            <b class="" style="border-color: rgb(255, 74, 61)"></b>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pill" style="left: 610px; top: 105px">
+      <button
+        class="hwkey view"
+        (click)="sendMidiCC(73, 127)"
+        cc="73"
+        title="Play/Edit view (CC 73)"
+      >
+        VIEW
+      </button>
+      <button class="hwkey action" title="ACTION has no MIDI control" disabled="">ACTION</button>
+    </div>
+    <div
+      class="knob big"
+      (click)="sendMidiCC(72, 0)"
+      cc="72"
+      title="Turn: previous/next preset (CC 72)"
+      style="left: 610px; top: 105px"
+    >
+      <div class="k"></div>
+    </div>
+    <span class="plabel bracket" style="left: 610px; top: 160px">SAVE</span>
+    <div class="pill" style="left: 610px; top: 232px">
+      <button class="hwkey pl" title="Page left (CC 81)" (click)="sendMidiCC(81, 0)" cc="81">
+        ◀ PAGE
+      </button>
+      <button class="hwkey pr" title="Page right (CC 81)" (click)="sendMidiCC(81, 127)" cc="81">
+        PAGE ▶
+      </button>
+    </div>
+    <div
+      class="knob big"
+      title="Turn: page left/right (CC 81)"
+      (click)="sendMidiCC(81, 0)"
+      cc="81"
+      style="left: 610px; top: 232px"
+    >
+      <div class="k"></div>
+    </div>
+    <span class="plabel bracket" style="left: 610px; top: 287px">☰</span>
+    <span class="plabel" style="left: 810px; top: 85px">VOLUME</span>
+    <div
+      class="knob vol"
+      title="The volume knob has no MIDI control"
+      style="left: 810px; top: 145px"
+    >
+      <div class="k"></div>
+    </div>
+    <div class="knobwrap" style="left: 165px; top: 372px">
+      <div
+        class="knob"
+        (click)="sendMidiCC(75, 64)"
+        cc="75"
+        title="Knob 1 (CC 75) — drag up/down, double-click for the middle"
+      >
+        <div class="k" style="--rot: 1.0629921259842376deg"></div>
+      </div>
+      <span class="kl">Knob 1</span>
+      <div class="v">64</div>
+    </div>
+    <div class="knobwrap" style="left: 275px; top: 372px">
+      <div
+        class="knob"
+        (click)="sendMidiCC(76, 64)"
+        cc="76"
+        title="Knob 2 (CC 76) — drag up/down, double-click for the middle"
+      >
+        <div class="k" style="--rot: 1.0629921259842376deg"></div>
+      </div>
+      <span class="kl">Knob 2</span>
+      <div class="v">64</div>
+    </div>
+    <div class="knobwrap" style="left: 385px; top: 372px">
+      <div
+        class="knob"
+        (click)="sendMidiCC(77, 64)"
+        cc="77"
+        title="Knob 3 (CC 77) — drag up/down, double-click for the middle"
+      >
+        <div class="k" style="--rot: 1.0629921259842376deg"></div>
+      </div>
+      <span class="kl">Knob 3</span>
+      <div class="v">64</div>
+    </div>
+    <div class="panelinfo" id="panelinfo" style="left: 720px; top: 372px">MIDI ch 1</div>
+    <span class="seamshade" style="left: 460px; top: 440px"></span>
+    <div class="fs" style="left: 140px; top: 545px">
+      <div
+        class="ring"
+        id="fs0"
+        [class.lit]="fsActive[0]"
+        title="FS1 — footswitch 1 (CC 49)"
+        style="--c: #9a7bff"
+        (click)="sendMidiCC(49, 127)"
+        cc="49"
+      >
+        <div class="nut"></div>
+        <div class="cap"></div>
+      </div>
+    </div>
+    <div class="fs" style="left: 460px; top: 545px">
+      <div
+        class="ring"
+        id="fs1"
+        [class.lit]="fsActive[1]"
+        title="FS2 — footswitch 2 (CC 50)"
+        style="--c: #3ccf6b"
+        (click)="sendMidiCC(50, 127)"
+        cc="50"
+      >
+        <div class="nut"></div>
+        <div class="cap"></div>
+      </div>
+    </div>
+    <div class="fs" style="left: 780px; top: 545px">
+      <div
+        class="ring"
+        [class.lit]="fsActive[2]"
+        id="fs2"
+        title="FS3 — footswitch 3 (CC 51)"
+        style="--c: #ff4a3d"
+        (click)="sendMidiCC(51, 127)"
+        cc="51"
+      >
+        <div class="nut"></div>
+        <div class="cap"></div>
+      </div>
+    </div>
+  </div>
+</div>
