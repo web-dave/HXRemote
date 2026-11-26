@@ -1,8 +1,12 @@
 # HXRemote
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.3.
+This project is a Midi Remote and Preset veditor.
+
+UI was inspires by https://github.com/jonsolberg/hxstompcontrol.
 
 ## Development server
+
+This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.3.
 
 To start a local development server, run:
 
