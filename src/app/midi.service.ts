@@ -43,6 +43,8 @@ export class MidiService {
       return;
     }
 
+    console.log('send cc', controller, value, channel);
+
     const safeChannel = Math.min(16, Math.max(1, channel));
     const safeController = Math.min(127, Math.max(0, controller));
     const safeValue = Math.min(127, Math.max(0, value));
@@ -57,6 +59,9 @@ export class MidiService {
 
   handleMIDIMessage(message: any) {
     // message.data ist ein Uint8Array mit 2 oder 3 Bytes
+    if (!message.data) {
+      return;
+    }
     const statusByte = message.data[0];
     const data1 = message.data[1];
     const data2 = message.data[2]; // Bei Program Change (PC) ist dieses Byte undefined!
