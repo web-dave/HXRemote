@@ -1,0 +1,55 @@
+<section style="padding: 16px; max-width: 760px">
+  <h1>Presets</h1>
+
+  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+    <button type="button" (click)="loadSetlists()" [disabled]="loadingSetlists()">
+      @if (loadingSetlists()) {
+        Lädt Setlists...
+      } @else {
+        Setlists laden
+      }
+    </button>
+
+    <label>
+      Setlist:
+      <select [value]="selectedSetlist()" (change)="onSetlistChange($event)" [disabled]="!hasSetlists()">
+        @for (setlist of setlists(); track setlist.index) {
+          <option [value]="setlist.index">{{ setlist.index }} - {{ setlist.name }}</option>
+        }
+      </select>
+    </label>
+
+    <button type="button" (click)="loadPresets()" [disabled]="loadingPresets() || !hasSetlists()">
+      @if (loadingPresets()) {
+        Lädt Presets...
+      } @else {
+        Presets laden
+      }
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <p style="color: #ff4a3d">{{ errorMessage() }}</p>
+  }
+
+  @if (infoMessage()) {
+    <p style="color: #3ccf6b">{{ infoMessage() }}</p>
+  }
+
+  @if (hasPresets()) {
+    <ol style="margin-top: 16px">
+      @for (preset of presets(); track preset.index) {
+        <li>
+          <button
+            type="button"
+            (click)="activatePreset(preset.index)"
+            [disabled]="selectingPreset()"
+            [attr.aria-pressed]="selectedPreset() === preset.index"
+          >
+            {{ preset.index }}: {{ preset.name }}
+          </button>
+        </li>
+      }
+    </ol>
+  }
+</section>

@@ -31,7 +31,7 @@ Direkt im Browser ist das USB-Bulk-Protokoll nicht zuverlässig verfügbar, dahe
    ```bash
    npm start
    ```
-4. In der UI bei **Preset-Liste** auf **Presets laden** klicken.
+4. In der UI die Route `/presets` öffnen und dort Setlists/Presets laden.
 
 ### API
 
