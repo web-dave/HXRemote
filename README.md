@@ -4,15 +4,18 @@ This project is a Midi Remote and Preset editor.
 
 UI was inspires by https://github.com/jonsolberg/hxstompcontrol.
 
-## HX Stomp Preset-Liste laden
+## HX Stomp API im Node-Server
 
-Die Preset-Namen werden über einen kleinen Node-Server gelesen, der `openhx-cli` verwendet.
-Direkt im Browser ist das OpenHX USB-Bulk-Protokoll nicht zuverlässig verfügbar, daher läuft der Hardwarezugriff im Backend.
+Der Node-Server implementiert das OpenHX USB-Protokoll direkt in TypeScript (ohne `openhx-cli`).
+Direkt im Browser ist das USB-Bulk-Protokoll nicht zuverlässig verfügbar, daher läuft der Hardwarezugriff im Backend.
 
 ### Voraussetzungen
 
-- `openhx-cli` muss installiert und im `PATH` verfügbar sein.
-- Ein HX Stomp/HX Gerät muss per USB verbunden sein.
+- Ein HX Gerät muss per USB verbunden sein.
+- Unterstützte Geräte:
+  - HX Stomp
+  - HX Stomp XL
+  - Helix Floor
 
 ### Start
 
@@ -32,21 +35,23 @@ Direkt im Browser ist das OpenHX USB-Bulk-Protokoll nicht zuverlässig verfügba
 
 ### API
 
-- Endpoint: `GET http://localhost:8787/api/presets?setlist=0`
-- Antwort:
-  ```json
-  {
-    "source": "openhx-cli",
-    "setlist": 0,
-    "count": 128,
-    "presets": [
-      { "index": 0, "name": "01A My Preset" }
-    ]
-  }
-  ```
+- `GET http://localhost:8787/api/device`
+  - Liefert das erkannte HX-Geräteprofil.
+- `GET http://localhost:8787/api/setlists`
+  - Liest Setlist-Namen vom Gerät.
+- `GET http://localhost:8787/api/presets?setlist=0`
+  - Liest Preset-Namen der Setlist.
+- `POST http://localhost:8787/api/presets/select`
+  - Aktiviert ein Preset auf dem Gerät.
+  - JSON-Body:
+    ```json
+    {
+      "setlist": 0,
+      "preset": 5
+    }
+    ```
 
 ### Konfiguration
 
 - `HXREMOTE_SERVER_PORT` (default `8787`)
-- `OPENHX_CLI_BIN` (default `openhx-cli`)
 - `HXREMOTE_SETLIST` (default `0`)
