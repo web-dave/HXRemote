@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { catchError, firstValueFrom, throwError } from 'rxjs';
 
 export interface PresetName {
   index: number;
@@ -43,14 +43,20 @@ export class PresetService {
   private readonly baseUrl = 'http://localhost:8787';
 
   async listSetlists(): Promise<SetlistsResponse> {
-    return firstValueFrom(this.http.get<SetlistsResponse>(`${this.baseUrl}/api/setlists`));
+    return firstValueFrom(
+      this.http
+        .get<SetlistsResponse>(`${this.baseUrl}/api/setlists`)
+        .pipe(catchError((error: unknown) => throwError(() => this.backendError(error)))),
+    );
   }
 
   async listPresetNames(setlist: number): Promise<PresetResponse> {
     const response = await firstValueFrom(
-      this.http.get<PresetResponse>(`${this.baseUrl}/api/presets`, {
-        params: { setlist: String(setlist) },
-      }),
+      this.http
+        .get<PresetResponse>(`${this.baseUrl}/api/presets`, {
+          params: { setlist: String(setlist) },
+        })
+        .pipe(catchError((error: unknown) => throwError(() => this.backendError(error)))),
     );
 
     return response;
@@ -58,10 +64,27 @@ export class PresetService {
 
   async selectPreset(setlist: number, preset: number): Promise<SelectPresetResponse> {
     return firstValueFrom(
-      this.http.post<SelectPresetResponse>(`${this.baseUrl}/api/presets/select`, {
-        setlist,
-        preset,
-      }),
+      this.http
+        .post<SelectPresetResponse>(`${this.baseUrl}/api/presets/select`, {
+          setlist,
+          preset,
+        })
+        .pipe(catchError((error: unknown) => throwError(() => this.backendError(error)))),
     );
+  }
+
+  private backendError(error: unknown): Error {
+    if (error instanceof HttpErrorResponse) {
+      const payload = error.error;
+      if (payload && typeof payload === 'object' && 'error' in payload) {
+        const message = payload.error;
+        if (typeof message === 'string') {
+          return new Error(message);
+        }
+      }
+      return new Error(`Server nicht erreichbar (${error.status}). Läuft der Node-Server?`);
+    }
+
+    return error instanceof Error ? error : new Error(String(error));
   }
 }

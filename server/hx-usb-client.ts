@@ -40,13 +40,27 @@ function endpointErrorMessage(error: unknown): string {
   return String(error);
 }
 
+function usbError(error: unknown, stage: string): HxProtocolError {
+  const message = endpointErrorMessage(error);
+  if (message.includes('LIBUSB_ERROR_ACCESS') || message.includes('-3')) {
+    return new HxProtocolError(
+      `USB-Zugriff verweigert (${stage}). macOS blockiert das Claiming der HX-Schnittstelle oder ein anderes Programm/Kernel-Driver verwendet sie. Schließe HX Edit und starte den Server als Administrator/sudo.`,
+    );
+  }
+  return new HxProtocolError(`USB-Fehler bei ${stage}: ${message}`);
+}
+
 function isTransferTimeout(error: unknown): boolean {
   if (!(error instanceof Error)) {
     return false;
   }
 
   const message = error.message.toLowerCase();
-  return message.includes('timed out') || message.includes('timeout');
+  return (
+    message.includes('timed out') ||
+    message.includes('timeout') ||
+    message.includes('libusb_transfer_timed_out')
+  );
 }
 
 function setEndpointTimeout(endpoint: InEndpoint | OutEndpoint, timeoutMs: number): void {
@@ -157,18 +171,43 @@ export class HxUsbClient {
   static async connectAuto(): Promise<HxUsbClient> {
     const { device, profile } = detectDevice();
 
-    device.open();
+    try {
+      device.open();
+    } catch (error) {
+      throw usbError(error, 'Öffnen des Geräts');
+    }
+
+    try {
+      device.setAutoDetachKernelDriver(true);
+    } catch (error) {
+      device.close();
+      throw usbError(error, 'USB-Kernel-Driver-Konfiguration');
+    }
+
     const activeConfiguration = device.configDescriptor?.bConfigurationValue ?? 0;
     if (activeConfiguration !== 1) {
-      await setConfiguration(device, 1);
+      try {
+        await setConfiguration(device, 1);
+      } catch (error) {
+        device.close();
+        throw usbError(error, 'USB-Konfiguration 1');
+      }
     }
 
-    const iface = device.interface(INTERFACE);
-    if (iface.isKernelDriverActive()) {
-      iface.detachKernelDriver();
+    let iface: Interface;
+    try {
+      iface = device.interface(INTERFACE);
+    } catch (error) {
+      device.close();
+      throw usbError(error, 'Auswahl der Interface 0');
     }
 
-    iface.claim();
+    try {
+      iface.claim();
+    } catch (error) {
+      device.close();
+      throw usbError(error, 'Claiming der HX-Interface 0');
+    }
 
     const inEndpoint = iface.endpoint(EP_IN) as InEndpoint;
     const outEndpoint = iface.endpoint(EP_OUT) as OutEndpoint;

@@ -81,7 +81,10 @@ async function withHxClient<T>(work: (client: HxUsbClient) => Promise<T>): Promi
 
 function handleError(res: ServerResponse, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
-  const status = error instanceof RequestValidationError ? 400 : 502;
+  const status =
+    error instanceof RequestValidationError
+      ? 400
+      : 502;
   writeJson(res, status, { error: message });
 }
 

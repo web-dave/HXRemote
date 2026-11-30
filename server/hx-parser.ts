@@ -1,4 +1,4 @@
-import { decode } from '@msgpack/msgpack';
+import { decode, decodeMulti } from '@msgpack/msgpack';
 import type { PresetName, SetlistName } from './hx-models.js';
 import { RESPONSE_LEN_OFFSET, RESPONSE_PAYLOAD_OFFSET } from './hx-protocol.js';
 
@@ -133,7 +133,7 @@ export function parsePresetStream(stream: Buffer, presetCount: number, setlist: 
     throw new HxProtocolError('Preset-Marker (array16) nicht gefunden.');
   }
 
-  const decoded = decode(stream.subarray(start));
+  const decoded = decodeMulti(stream.subarray(start)).next().value;
   if (!Array.isArray(decoded)) {
     throw new HxProtocolError('Preset-Stream enthält kein Array.');
   }

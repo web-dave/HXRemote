@@ -55,3 +55,20 @@ Direkt im Browser ist das USB-Bulk-Protokoll nicht zuverlässig verfügbar, dahe
 
 - `HXREMOTE_SERVER_PORT` (default `8787`)
 - `HXREMOTE_SETLIST` (default `0`)
+
+### macOS: USB-Zugriff verweigert
+
+Wenn die API `LIBUSB_ERROR_ACCESS` oder „USB-Zugriff verweigert“ meldet:
+
+1. HX Edit bzw. andere Programme schließen, die das HX-Gerät als USB-Gerät verwenden.
+2. Server einmal unter macOS mit Administratorrechten starten:
+   ```bash
+   sudo npm run start:server
+   ```
+3. Bei macOS-Sandbox-/Privacy-Problemen ist die Node-App über einen normalen Terminalprozess auszuführen;
+   VS Code-Entwicklungs-Terminals können eingeschränkter sein.
+4. Das Gerät danach ab-/anstecken und den Server neu starten.
+
+Hinweis: Das Programm prüft für Reads `LIBUSB_TRANSFER_TIMED_OUT` als normales Drain-Ende.
+Ein Timeout in einem Request-Read bedeutet dagegen, dass der HX-Handshake oder die Session
+nicht synchronisiert wurde. Der Server meldet diesen Fall weiterhin diagnostisch über die API.
