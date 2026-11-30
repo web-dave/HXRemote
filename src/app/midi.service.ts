@@ -1,4 +1,4 @@
-import { Service, inject } from '@angular/core';
+import { Service, inject, signal } from '@angular/core';
 import { PresetService } from './preset.service';
 
 @Service()
@@ -6,6 +6,9 @@ export class MidiService {
   private readonly presetService = inject(PresetService);
   private midiAccess: MIDIAccess | null = null;
   private midiOutput: MIDIOutput | null = null;
+  private readonly midiInputs = new Map<string, MIDIInput>();
+  readonly midiStatus = signal<string>('Suche MIDI-Geräte...');
+  readonly receivedMessages = signal(0);
 
   async init(): Promise<void> {
     await this.initWebMidi();
@@ -13,30 +16,55 @@ export class MidiService {
 
   initWebMidi() {
     if (!('requestMIDIAccess' in navigator)) {
-      console.error('WebMIDI wird von diesem Browser nicht unterstützt.');
+      this.midiStatus.set('WebMIDI wird von diesem Browser nicht unterstützt.');
+      console.error(this.midiStatus());
       return;
     }
 
-    navigator.requestMIDIAccess().then(
+    navigator.requestMIDIAccess({ sysex: false }).then(
       (midiAccess) => {
-        console.log('Web MIDI verbunden!');
         this.midiAccess = midiAccess;
-        const outputs = Array.from(this.midiAccess.outputs.values());
-        this.midiOutput = outputs[0] ?? null;
-        for (let input of midiAccess.inputs.values()) {
-          console.log(`Eingang gefunden: ${input.name}`);
-          input.addEventListener('midimessage', this.handleMIDIMessage);
-        }
-        midiAccess.onstatechange = ({ port }) => {
-          if (!!port) {
-            if (port.type === 'input' && port.state === 'connected') {
-              (port as MIDIInput).addEventListener('midimessage', this.handleMIDIMessage);
-            }
-          }
-        };
+        this.midiStatus.set('Web MIDI verbunden');
+        this.refreshPorts();
+        midiAccess.onstatechange = () => this.refreshPorts();
       },
-      (error) => console.error('Zugriff auf MIDI-Geräte fehlgeschlagen:', error),
+      (error) => {
+        this.midiStatus.set(`MIDI-Zugriff fehlgeschlagen: ${String(error)}`);
+        console.error(this.midiStatus());
+      },
     );
+  }
+
+  private refreshPorts(): void {
+    if (!this.midiAccess) {
+      return;
+    }
+
+    for (const input of this.midiAccess.inputs.values()) {
+      if (input.state !== 'connected') {
+        this.midiInputs.delete(input.id);
+        continue;
+      }
+
+      if (!this.midiInputs.has(input.id)) {
+        input.addEventListener('midimessage', this.handleMIDIMessage);
+        void input.open().catch((error) =>
+          console.error(`MIDI-Input ${input.name ?? input.id} konnte nicht geöffnet werden:`, error),
+        );
+        this.midiInputs.set(input.id, input);
+        console.log(`MIDI-Eingang aktiviert: ${input.name ?? input.id}`);
+      }
+    }
+
+    const outputs = Array.from(this.midiAccess.outputs.values()).filter(
+      (output) => output.state === 'connected',
+    );
+    this.midiOutput =
+      outputs.find((output) => /hx|line 6|helix|stomp/i.test(output.name ?? '')) ?? outputs[0] ?? null;
+
+    const inputCount = this.midiInputs.size;
+    const outputName = this.midiOutput?.name ?? 'keine';
+    this.midiStatus.set(`${inputCount} MIDI-Eingang/Eingänge, Output: ${outputName}`);
   }
 
   sendMidiCC(controller: number, value: number, channel = 4): void {
@@ -60,10 +88,11 @@ export class MidiService {
   }
 
   handleMIDIMessage = (message: MIDIMessageEvent): void => {
-    // message.data ist ein Uint8Array mit 2 oder 3 Bytes
-    if (!message.data) {
+    if (!message.data || message.data.length < 2) {
       return;
     }
+
+    this.receivedMessages.update((count) => count + 1);
     const statusByte = message.data[0];
     const data1 = message.data[1];
     const data2 = message.data[2]; // Bei Program Change (PC) ist dieses Byte undefined!

@@ -132,7 +132,9 @@
       <span class="kl">Knob 3</span>
       <div class="v">64</div>
     </div>
-    <div class="panelinfo" id="panelinfo" style="left: 720px; top: 372px">MIDI ch 1</div>
+    <div class="panelinfo" id="panelinfo" style="left: 720px; top: 372px">
+      {{ midi.midiStatus() }} · RX {{ midi.receivedMessages() }}
+    </div>
     <span class="seamshade" style="left: 460px; top: 440px"></span>
     <div class="fs" style="left: 140px; top: 545px">
       <div
