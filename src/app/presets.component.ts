@@ -82,6 +82,10 @@ export class PresetsComponent {
 
     try {
       await this.presetService.selectPreset(this.selectedSetlist(), slot);
+      const preset = this.presets().find((item) => item.index === slot);
+      if (preset) {
+        this.presetService.setCurrentPreset(this.selectedSetlist(), preset);
+      }
       this.selectedPreset.set(slot);
       this.infoMessage.set(`Preset ${slot} wurde am Gerät aktiviert.`);
     } catch (error) {
@@ -92,4 +96,3 @@ export class PresetsComponent {
     }
   }
 }
-

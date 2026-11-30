@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Service, inject } from '@angular/core';
+import { Service, inject, signal } from '@angular/core';
 import { catchError, firstValueFrom, throwError } from 'rxjs';
 
 export interface PresetName {
@@ -41,6 +41,8 @@ interface SelectPresetResponse {
 export class PresetService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = 'http://localhost:8787';
+  readonly currentPreset = signal<PresetName | null>(null);
+  readonly currentSetlist = signal<number | null>(null);
 
   async listSetlists(): Promise<SetlistsResponse> {
     return firstValueFrom(
@@ -63,7 +65,7 @@ export class PresetService {
   }
 
   async selectPreset(setlist: number, preset: number): Promise<SelectPresetResponse> {
-    return firstValueFrom(
+    const response = await firstValueFrom(
       this.http
         .post<SelectPresetResponse>(`${this.baseUrl}/api/presets/select`, {
           setlist,
@@ -71,6 +73,13 @@ export class PresetService {
         })
         .pipe(catchError((error: unknown) => throwError(() => this.backendError(error)))),
     );
+
+    return response;
+  }
+
+  setCurrentPreset(setlist: number, preset: PresetName): void {
+    this.currentSetlist.set(setlist);
+    this.currentPreset.set(preset);
   }
 
   private backendError(error: unknown): Error {
