@@ -28,6 +28,20 @@ const MAX_STALE_DROPS = 64;
 const BASE_BACKOFF_MS = 300;
 const HANDSHAKE_RETRY_TIMEOUT_MS = 400;
 const HANDSHAKE_RETRIES = 4;
+const DEBUG_USB = process.env['HXREMOTE_DEBUG'] === '1';
+
+function toHex(buffer: Buffer): string {
+  return buffer.toString('hex').match(/.{1,2}/g)?.join(' ').toUpperCase() ?? '';
+}
+
+function debugUsb(direction: 'OUT' | 'IN', packet: Buffer, timeoutMs?: number): void {
+  if (!DEBUG_USB) {
+    return;
+  }
+
+  const suffix = timeoutMs === undefined ? '' : ` timeout=${timeoutMs}ms`;
+  console.log(`[USB ${direction}] ${packet.length} bytes${suffix} ${toHex(packet)}`);
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -71,6 +85,9 @@ function transferIn(endpoint: InEndpoint, size: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     endpoint.transfer(size, (error, data) => {
       if (error) {
+        if (DEBUG_USB) {
+          console.log(`[USB IN] timeout/error ${endpointErrorMessage(error)}`);
+        }
         reject(error);
         return;
       }
@@ -78,6 +95,7 @@ function transferIn(endpoint: InEndpoint, size: number): Promise<Buffer> {
         reject(new HxProtocolError('USB IN Transfer ohne Nutzdaten.'));
         return;
       }
+      debugUsb('IN', data, endpoint.timeout);
       resolve(data);
     });
   });
@@ -85,6 +103,7 @@ function transferIn(endpoint: InEndpoint, size: number): Promise<Buffer> {
 
 function transferOut(endpoint: OutEndpoint, payload: Buffer): Promise<void> {
   return new Promise((resolve, reject) => {
+    debugUsb('OUT', payload, endpoint.timeout);
     endpoint.transfer(payload, (error) => {
       if (error) {
         reject(error);

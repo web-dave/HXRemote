@@ -55,6 +55,7 @@ Direkt im Browser ist das USB-Bulk-Protokoll nicht zuverlässig verfügbar, dahe
 
 - `HXREMOTE_SERVER_PORT` (default `8787`)
 - `HXREMOTE_SETLIST` (default `0`)
+- `HXREMOTE_DEBUG=1` aktiviert ausführliche USB-IN/OUT-Hexausgaben und HTTP-Request-Logs im Server.
 
 ### macOS: USB-Zugriff verweigert
 

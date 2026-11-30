@@ -6,6 +6,7 @@ import { HxUsbClient } from './hx-usb-client.js';
 const PORT = Number.parseInt(process.env['HXREMOTE_SERVER_PORT'] ?? '8787', 10);
 const DEFAULT_SETLIST = Number.parseInt(process.env['HXREMOTE_SETLIST'] ?? '0', 10);
 const MAX_SETLIST = 7 as const;
+const DEBUG_SERVER = process.env['HXREMOTE_DEBUG'] === '1';
 const ACTIVE_PRESET_FILE = join(process.cwd(), '.hxremote-active-preset.json');
 
 interface ActivePresetState {
@@ -128,6 +129,9 @@ async function requestHandler(req: IncomingMessage, res: ServerResponse): Promis
   }
 
   const pathname = getPathname(req);
+  if (DEBUG_SERVER) {
+    console.log(`[HTTP] ${req.method ?? 'UNKNOWN'} ${pathname}${req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`);
+  }
 
   if (req.method === 'GET' && pathname === '/api/setlists') {
     try {

@@ -25,6 +25,7 @@ export class MidiService {
       (midiAccess) => {
         this.midiAccess = midiAccess;
         this.midiStatus.set('Web MIDI verbunden');
+        console.log('[MIDI] Web MIDI access connected');
         this.refreshPorts();
         midiAccess.onstatechange = () => this.refreshPorts();
       },
@@ -73,13 +74,14 @@ export class MidiService {
       return;
     }
 
-    console.log('send cc', controller, value, channel);
-
     const safeChannel = Math.min(16, Math.max(1, channel));
     const safeController = Math.min(127, Math.max(0, controller));
     const safeValue = Math.min(127, Math.max(0, value));
 
     const status = 0xb0 + (safeChannel - 1);
+    console.log(
+      `[MIDI OUT] status=0x${status.toString(16).padStart(2, '0')} CC=${safeController} value=${safeValue} channel=${safeChannel}`,
+    );
     this.midiOutput.send([status, safeController, safeValue]);
   }
 
@@ -101,7 +103,13 @@ export class MidiService {
     const command = statusByte & 0xf0;
     // Die unteren 4 Bits bestimmen den MIDI-Kanal (0-15 -> entspricht Kanal 1-16)
     const channel = (statusByte & 0x0f) + 1;
-    // console.log(channel, command);
+    const hex = Array.from(message.data)
+      .map((byte) => byte.toString(16).padStart(2, '0').toUpperCase())
+      .join(' ');
+    const port = message.currentTarget as { name?: string } | null;
+    console.log(
+      `[MIDI IN] port=${port?.name ?? 'unbekannt'} ${hex} channel=${channel}`,
+    );
     // Control Change (CC): Status-Byte 0xB0 (dezimal 176 bis 191)
     if (command === 0xb0) {
       const ccNumber = data1; // Controller-Nummer (0–127)
