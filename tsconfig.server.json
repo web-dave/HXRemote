@@ -10,5 +10,6 @@
     "lib": ["ES2022"],
     "sourceMap": true
   },
-  "include": ["server/**/*.ts"]
+  "include": ["server/**/*.ts"],
+  "exclude": ["server/**/*.spec.ts"]
 }

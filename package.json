@@ -7,6 +7,7 @@
     "build": "ng build",
     "build:server": "tsc -p tsconfig.server.json",
     "start:server": "node dist/server/preset-list-server.js",
+    "test:server": "vitest run --dir server",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -19,8 +20,10 @@
     "@angular/forms": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
+    "@msgpack/msgpack": "^3.1.2",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "usb": "^2.16.0"
   },
   "devDependencies": {
     "@angular/build": "^22.0.3",

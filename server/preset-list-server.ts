@@ -1,14 +1,9 @@
-import { execFile } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { promisify } from 'node:util';
-import { parseOpenHxPresetList } from './preset-parser.js';
-
-const execFileAsync = promisify(execFile);
+import { HxUsbClient } from './hx-usb-client.js';
 
 const PORT = Number.parseInt(process.env['HXREMOTE_SERVER_PORT'] ?? '8787', 10);
-const OPENHX_CLI_BIN = process.env['OPENHX_CLI_BIN'] ?? 'openhx-cli';
 const DEFAULT_SETLIST = Number.parseInt(process.env['HXREMOTE_SETLIST'] ?? '0', 10);
-const MAX_SETLIST = 7;
+const MAX_SETLIST = 7 as const;
 
 function writeJson(res: ServerResponse, statusCode: number, payload: unknown): void {
   res.statusCode = statusCode;
@@ -19,7 +14,7 @@ function writeJson(res: ServerResponse, statusCode: number, payload: unknown): v
   res.end(JSON.stringify(payload));
 }
 
-function getSetlistIndex(req: IncomingMessage): number | null {
+function parseSetlistFromQuery(req: IncomingMessage): number | null {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const setlistParam = url.searchParams.get('setlist');
 
@@ -35,22 +30,59 @@ function getSetlistIndex(req: IncomingMessage): number | null {
   return setlist;
 }
 
-async function listPresets(setlist: number) {
-  const args = ['preset', 'list', '--setlist', String(setlist)];
-  const result = await execFileAsync(OPENHX_CLI_BIN, args, {
-    timeout: 15_000,
-    windowsHide: true,
-    maxBuffer: 512 * 1024,
+async function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk) => {
+      chunks.push(Buffer.from(chunk));
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
+    req.on('error', reject);
   });
-  const presets = parseOpenHxPresetList(result.stdout);
+}
 
-  if (presets.length === 0) {
-    throw new Error(
-      'Kein Preset-Output erkannt. Prüfe, ob ein HX Gerät verbunden ist und openhx-cli funktioniert.',
-    );
+interface SelectPresetPayload {
+  setlist: number;
+  preset: number;
+}
+
+class RequestValidationError extends Error {}
+
+function parseSelectPayload(json: string): SelectPresetPayload {
+  const parsed = JSON.parse(json) as unknown;
+  if (!parsed || typeof parsed !== 'object') {
+    throw new RequestValidationError('JSON Body fehlt.');
   }
 
-  return presets;
+  const record = parsed as Record<string, unknown>;
+  const setlist = Number.parseInt(String(record['setlist']), 10);
+  const preset = Number.parseInt(String(record['preset']), 10);
+
+  if (Number.isNaN(setlist) || Number.isNaN(preset)) {
+    throw new RequestValidationError('setlist und preset müssen Zahlen sein.');
+  }
+
+  return { setlist, preset };
+}
+
+function getPathname(req: IncomingMessage): string {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  return url.pathname;
+}
+
+async function withHxClient<T>(work: (client: HxUsbClient) => Promise<T>): Promise<T> {
+  const client = await HxUsbClient.connectAuto();
+  try {
+    return await work(client);
+  } finally {
+    await client.close();
+  }
+}
+
+function handleError(res: ServerResponse, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  const status = error instanceof RequestValidationError ? 400 : 502;
+  writeJson(res, status, { error: message });
 }
 
 async function requestHandler(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -59,29 +91,89 @@ async function requestHandler(req: IncomingMessage, res: ServerResponse): Promis
     return;
   }
 
-  if (req.method !== 'GET' || !req.url?.startsWith('/api/presets')) {
+  const pathname = getPathname(req);
+
+  if (req.method === 'GET' && pathname === '/api/setlists') {
+    try {
+      const payload = await withHxClient(async (client) => {
+        const setlists = await client.listSetlists();
+        return {
+          source: 'node-usb',
+          device: client.getProfile(),
+          count: setlists.length,
+          setlists,
+        };
+      });
+      writeJson(res, 200, payload);
+    } catch (error) {
+      handleError(res, error);
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/presets') {
+    const setlist = parseSetlistFromQuery(req);
+    if (setlist === null) {
+      writeJson(res, 400, { error: `Ungültiger setlist Parameter. Erlaubt: 0-${MAX_SETLIST}.` });
+      return;
+    }
+
+    try {
+      const payload = await withHxClient(async (client) => {
+        const presets = await client.listPresets(setlist);
+        return {
+          source: 'node-usb',
+          device: client.getProfile(),
+          setlist,
+          count: presets.length,
+          presets,
+        };
+      });
+      writeJson(res, 200, payload);
+    } catch (error) {
+      handleError(res, error);
+    }
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/presets/select') {
+    try {
+      const body = await readBody(req);
+      const payload = parseSelectPayload(body);
+
+      const result = await withHxClient(async (client) => {
+        await client.selectPreset(payload.setlist, payload.preset);
+        return {
+          source: 'node-usb',
+          device: client.getProfile(),
+          ...payload,
+          ok: true,
+        };
+      });
+
+      writeJson(res, 200, result);
+    } catch (error) {
+      handleError(res, error);
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/device') {
+    try {
+      const payload = await withHxClient(async (client) => ({ device: client.getProfile() }));
+      writeJson(res, 200, payload);
+    } catch (error) {
+      handleError(res, error);
+    }
+    return;
+  }
+
+  if (!pathname.startsWith('/api/')) {
     writeJson(res, 404, { error: 'Nicht gefunden.' });
     return;
   }
 
-  const setlist = getSetlistIndex(req);
-  if (setlist === null) {
-    writeJson(res, 400, { error: `Ungültiger setlist Parameter. Erlaubt: 0-${MAX_SETLIST}.` });
-    return;
-  }
-
-  try {
-    const presets = await listPresets(setlist);
-    writeJson(res, 200, {
-      source: 'openhx-cli',
-      setlist,
-      count: presets.length,
-      presets,
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    writeJson(res, 502, { error: message, command: OPENHX_CLI_BIN });
-  }
+  writeJson(res, 404, { error: 'Unbekannter API Endpoint.' });
 }
 
 createServer((req, res) => {
