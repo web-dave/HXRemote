@@ -31,7 +31,7 @@
       <div class="lcd" id="lcd">
         <div class="snapicon" title="Snapshot">–</div>
         <div class="pn">---</div>
-        <div class="pname">Pick a preset</div>
+        <div class="pname">{{ lcdPresetName() }}</div>
         <div class="chainline"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="fsl">
           <div style="color: rgb(154, 123, 255)">
@@ -176,5 +176,41 @@
         <div class="cap"></div>
       </div>
     </div>
+
+    <section style="margin-top: 16px; max-width: 620px">
+      <h2>Preset-Liste</h2>
+
+      <label>
+        Setlist
+        <input
+          type="number"
+          min="0"
+          max="7"
+          [value]="setlist()"
+          (input)="updateSetlist($event)"
+          style="width: 80px; margin-left: 8px"
+        />
+      </label>
+
+      <button style="margin-left: 12px" type="button" (click)="loadPresets()" [disabled]="loadingPresets()">
+        @if (loadingPresets()) {
+          Lädt...
+        } @else {
+          Presets laden
+        }
+      </button>
+
+      @if (presetError()) {
+        <p style="color: #ff4a3d">{{ presetError() }}</p>
+      }
+
+      @if (hasPresets()) {
+        <ol>
+          @for (preset of presets(); track preset.index) {
+            <li>{{ preset.index }}: {{ preset.name }}</li>
+          }
+        </ol>
+      }
+    </section>
   </div>
 </div>
