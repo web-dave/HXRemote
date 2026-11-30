@@ -38,6 +38,7 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+.hxremote-active-preset.json
 
 # System files
 .DS_Store

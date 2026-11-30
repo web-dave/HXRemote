@@ -37,12 +37,67 @@ interface SelectPresetResponse {
   preset: number;
 }
 
+interface ActivePresetResponse {
+  setlist: number | null;
+  preset: number | null;
+}
+
 @Service()
 export class PresetService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = 'http://localhost:8787';
   readonly currentPreset = signal<PresetName | null>(null);
   readonly currentSetlist = signal<number | null>(null);
+
+  async initializeActivePreset(presets: PresetName[], setlist: number): Promise<void> {
+    const active = await firstValueFrom(
+      this.http
+        .get<ActivePresetResponse>(`${this.baseUrl}/api/presets/current`)
+        .pipe(catchError((error: unknown) => throwError(() => this.backendError(error)))),
+    );
+
+    if (active.setlist === null || active.preset === null) {
+      this.currentSetlist.set(setlist);
+      this.currentPreset.set(presets[0] ?? null);
+      return;
+    }
+
+    if (active.setlist !== setlist) {
+      this.currentSetlist.set(active.setlist);
+      this.currentPreset.set(null);
+      return;
+    }
+
+    const preset = presets.find((item) => item.index === active.preset) ?? null;
+    this.currentSetlist.set(active.setlist);
+    this.currentPreset.set(preset);
+  }
+
+  async updateActivePresetFromMidi(setlist: number, presetIndex: number): Promise<void> {
+    await firstValueFrom(
+      this.http
+        .put(`${this.baseUrl}/api/presets/current`, {
+          setlist,
+          preset: presetIndex,
+        })
+        .pipe(catchError((error: unknown) => throwError(() => this.backendError(error)))),
+    );
+  }
+
+  async updateActivePresetFromProgramChange(setlist: number, presetIndex: number): Promise<void> {
+    await this.updateActivePresetFromMidi(setlist, presetIndex);
+  }
+
+  async loadPresetForIndex(setlist: number, presetIndex: number): Promise<void> {
+    try {
+      const response = await this.listPresetNames(setlist);
+      const preset = response.presets.find((item) => item.index === presetIndex) ?? null;
+      this.currentSetlist.set(setlist);
+      this.currentPreset.set(preset);
+    } catch (error) {
+      console.warn('Aktuelles Preset konnte nach MIDI-Program-Change nicht geladen werden:', error);
+    }
+  }
 
   async listSetlists(): Promise<SetlistsResponse> {
     return firstValueFrom(

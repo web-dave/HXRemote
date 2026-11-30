@@ -30,7 +30,7 @@
     <div class="bezel" style="left: 275px; top: 175px">
       <div class="lcd" id="lcd">
         <div class="snapicon" title="Snapshot">–</div>
-        <div class="pn">---</div>
+        <div class="pn">{{ presetService.currentPreset()?.index ?? '---' }}</div>
         <div class="pname">{{ presetService.currentPreset()?.name ?? 'Pick a preset' }}</div>
         <div class="chainline"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="fsl">

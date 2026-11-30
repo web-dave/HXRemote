@@ -45,6 +45,10 @@
             (click)="activatePreset(preset.index)"
             [disabled]="selectingPreset()"
             [attr.aria-pressed]="selectedPreset() === preset.index"
+            [style.fontWeight]="selectedPreset() === preset.index ? '700' : '400'"
+            [style.backgroundColor]="selectedPreset() === preset.index ? '#d8edff' : ''"
+            [style.border]="selectedPreset() === preset.index ? '2px solid #2469a0' : '1px solid #777'"
+            [attr.aria-label]="selectedPreset() === preset.index ? 'Aktives Preset: ' + preset.name : preset.name"
           >
             {{ preset.index }}: {{ preset.name }}
           </button>

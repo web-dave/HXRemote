@@ -1,7 +1,9 @@
-import { Service } from '@angular/core';
+import { Service, inject } from '@angular/core';
+import { PresetService } from './preset.service';
 
 @Service()
 export class MidiService {
+  private readonly presetService = inject(PresetService);
   private midiAccess: MIDIAccess | null = null;
   private midiOutput: MIDIOutput | null = null;
 
@@ -28,7 +30,7 @@ export class MidiService {
         midiAccess.onstatechange = ({ port }) => {
           if (!!port) {
             if (port.type === 'input' && port.state === 'connected') {
-              port.addEventListener('statechange', this.handleMIDIMessage);
+              (port as MIDIInput).addEventListener('midimessage', this.handleMIDIMessage);
             }
           }
         };
@@ -57,7 +59,7 @@ export class MidiService {
     this.init();
   }
 
-  handleMIDIMessage(message: any) {
+  handleMIDIMessage = (message: MIDIMessageEvent): void => {
     // message.data ist ein Uint8Array mit 2 oder 3 Bytes
     if (!message.data) {
       return;
@@ -70,7 +72,7 @@ export class MidiService {
     const command = statusByte & 0xf0;
     // Die unteren 4 Bits bestimmen den MIDI-Kanal (0-15 -> entspricht Kanal 1-16)
     const channel = (statusByte & 0x0f) + 1;
-
+    // console.log(channel, command);
     // Control Change (CC): Status-Byte 0xB0 (dezimal 176 bis 191)
     if (command === 0xb0) {
       const ccNumber = data1; // Controller-Nummer (0–127)
@@ -82,6 +84,9 @@ export class MidiService {
     if (command === 0xc0) {
       const programNumber = data1; // Programm-Nummer (0–127)
       console.log(`[PC] Kanal: ${channel} | Programm: ${programNumber}`);
+      const setlist = this.presetService.currentSetlist() ?? 0;
+      void this.presetService.updateActivePresetFromProgramChange(setlist, programNumber);
+      void this.presetService.loadPresetForIndex(setlist, programNumber);
     }
-  }
+  };
 }

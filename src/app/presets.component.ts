@@ -35,6 +35,7 @@ export class PresetsComponent {
       this.setlists.set(response.setlists);
       const firstSetlist = response.setlists[0];
       this.selectedSetlist.set(firstSetlist ? firstSetlist.index : 0);
+      await this.loadPresets();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.errorMessage.set(`Setlists konnten nicht geladen werden: ${message}`);
@@ -67,6 +68,11 @@ export class PresetsComponent {
     try {
       const response = await this.presetService.listPresetNames(this.selectedSetlist());
       this.presets.set(response.presets);
+      await this.presetService.initializeActivePreset(
+        response.presets,
+        this.selectedSetlist(),
+      );
+      this.selectedPreset.set(this.presetService.currentPreset()?.index ?? null);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.errorMessage.set(`Preset-Liste konnte nicht geladen werden: ${message}`);

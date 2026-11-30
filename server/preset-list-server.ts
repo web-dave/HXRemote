@@ -1,9 +1,42 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { HxUsbClient } from './hx-usb-client.js';
 
 const PORT = Number.parseInt(process.env['HXREMOTE_SERVER_PORT'] ?? '8787', 10);
 const DEFAULT_SETLIST = Number.parseInt(process.env['HXREMOTE_SETLIST'] ?? '0', 10);
 const MAX_SETLIST = 7 as const;
+const ACTIVE_PRESET_FILE = join(process.cwd(), '.hxremote-active-preset.json');
+
+interface ActivePresetState {
+  setlist: number;
+  preset: number;
+}
+
+let activePreset: ActivePresetState | null = null;
+
+async function loadActivePreset(): Promise<void> {
+  try {
+    const json = await readFile(ACTIVE_PRESET_FILE, 'utf-8');
+    const state = JSON.parse(json) as Partial<ActivePresetState>;
+    if (Number.isInteger(state.setlist) && Number.isInteger(state.preset)) {
+      activePreset = { setlist: state.setlist as number, preset: state.preset as number };
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.warn('Aktives Preset konnte nicht geladen werden:', error);
+    }
+  }
+}
+
+async function saveActivePreset(): Promise<void> {
+  if (!activePreset) {
+    return;
+  }
+  await writeFile(ACTIVE_PRESET_FILE, JSON.stringify(activePreset), 'utf-8');
+}
+
+void loadActivePreset();
 
 function writeJson(res: ServerResponse, statusCode: number, payload: unknown): void {
   res.statusCode = statusCode;
@@ -146,6 +179,8 @@ async function requestHandler(req: IncomingMessage, res: ServerResponse): Promis
 
       const result = await withHxClient(async (client) => {
         await client.selectPreset(payload.setlist, payload.preset);
+        activePreset = { setlist: payload.setlist, preset: payload.preset };
+        await saveActivePreset();
         return {
           source: 'node-usb',
           device: client.getProfile(),
@@ -165,6 +200,24 @@ async function requestHandler(req: IncomingMessage, res: ServerResponse): Promis
     try {
       const payload = await withHxClient(async (client) => ({ device: client.getProfile() }));
       writeJson(res, 200, payload);
+    } catch (error) {
+      handleError(res, error);
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/presets/current') {
+    writeJson(res, 200, activePreset ?? { setlist: null, preset: null });
+    return;
+  }
+
+  if (req.method === 'PUT' && pathname === '/api/presets/current') {
+    try {
+      const body = await readBody(req);
+      const payload = parseSelectPayload(body);
+      activePreset = { setlist: payload.setlist, preset: payload.preset };
+      await saveActivePreset();
+      writeJson(res, 200, activePreset);
     } catch (error) {
       handleError(res, error);
     }
