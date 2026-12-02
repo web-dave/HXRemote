@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { PresetService } from './preset.service';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'hx-root',
@@ -9,8 +9,11 @@ import { PresetService } from './preset.service';
     <nav style="display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #303030">
       <a routerLink="/remote" routerLinkActive="active">Remote</a>
       <a routerLink="/presets" routerLinkActive="active">Presets</a>
+      <a routerLink="/preset-edit" routerLinkActive="active">PresetEditor</a>
     </nav>
-    <router-outlet />
+    <div class="content">
+      <router-outlet />
+    </div>
   `,
 })
 export class App {

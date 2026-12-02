@@ -60,7 +60,10 @@ body {
     sans-serif;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  // overflow: hidden;
+}
+.content {
+  overflow: auto;
 }
 a {
   color: var(--accent);
