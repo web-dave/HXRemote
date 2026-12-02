@@ -4,14 +4,16 @@ This project is a Midi Remote and Preset editor.
 
 UI was inspires by https://github.com/jonsolberg/hxstompcontrol.
 
-## HX Stomp API im Node-Server
+## HX Stomp direkt im Frontend (WebUSB)
 
-Der Node-Server implementiert das OpenHX USB-Protokoll direkt in TypeScript (ohne `openhx-cli`).
-Direkt im Browser ist das USB-Bulk-Protokoll nicht zuverlässig verfügbar, daher läuft der Hardwarezugriff im Backend.
+Die Angular-App implementiert das OpenHX USB-Protokoll direkt im Browser über WebUSB.
+Ein Node-Server wird für den Betrieb der Website nicht benötigt.
 
 ### Voraussetzungen
 
 - Ein HX Gerät muss per USB verbunden sein.
+- Chrome oder Edge; Safari und Firefox unterstützen WebUSB derzeit nicht.
+- Die Website muss über HTTPS oder `localhost` geöffnet werden.
 - Unterstützte Geräte:
   - HX Stomp
   - HX Stomp XL
@@ -19,47 +21,35 @@ Direkt im Browser ist das USB-Bulk-Protokoll nicht zuverlässig verfügbar, dahe
 
 ### Start
 
-1. Server bauen:
-   ```bash
-   npm run build:server
-   ```
-2. Preset-API starten:
-   ```bash
-   npm run start:server
-   ```
-3. Angular UI starten (zweites Terminal):
+1. Angular UI starten:
    ```bash
    npm start
    ```
-4. In der UI die Route `/presets` öffnen und dort Setlists/Presets laden.
+2. In der UI die Route `/presets` öffnen.
+3. Einmal auf **HX verbinden** klicken und das Gerät im Browserdialog freigeben.
+4. Setlists und Presets können anschließend direkt im Browser gelesen und ausgewählt werden.
 
-### API
+WebUSB verlangt für die erste Gerätefreigabe einen Benutzerklick. Bereits freigegebene Geräte
+werden bei späteren Starts automatisch wiederverbunden.
 
-- `GET http://localhost:8787/api/device`
-  - Liefert das erkannte HX-Geräteprofil.
-- `GET http://localhost:8787/api/setlists`
-  - Liest Setlist-Namen vom Gerät.
-- `GET http://localhost:8787/api/presets?setlist=0`
-  - Liest Preset-Namen der Setlist.
-- `POST http://localhost:8787/api/presets/select`
-  - Aktiviert ein Preset auf dem Gerät.
-  - JSON-Body:
-    ```json
-    {
-      "setlist": 0,
-      "preset": 5
-    }
-    ```
+Das aktive Preset wird im Browser in `localStorage` gehalten. MIDI-Program-Changes und direkte
+Preset-Auswahl aktualisieren diesen Zustand; ein vollwertiger „aktuelles Preset abfragen“-Befehl
+existiert im bisher dokumentierten OpenHX-USB-Protokoll nicht.
 
-### Konfiguration
+### Optionaler Node-Server
 
-- `HXREMOTE_SERVER_PORT` (default `8787`)
-- `HXREMOTE_SETLIST` (default `0`)
-- `HXREMOTE_DEBUG=1` aktiviert ausführliche USB-IN/OUT-Hexausgaben und HTTP-Request-Logs im Server.
+Der bestehende Node-Server kann weiterhin für Diagnosezwecke gebaut und gestartet werden:
+
+```bash
+npm run build:server
+HXREMOTE_DEBUG=1 npm run start:server
+```
+
+`HXREMOTE_DEBUG=1` aktiviert dort USB-IN/OUT-Hexausgaben und HTTP-Request-Logs.
 
 ### macOS: USB-Zugriff verweigert
 
-Wenn die API `LIBUSB_ERROR_ACCESS` oder „USB-Zugriff verweigert“ meldet:
+Bei optionalem Node-Server kann bei `LIBUSB_ERROR_ACCESS` folgendes helfen:
 
 1. HX Edit bzw. andere Programme schließen, die das HX-Gerät als USB-Gerät verwenden.
 2. Server einmal unter macOS mit Administratorrechten starten:

@@ -6,7 +6,7 @@ import { PresetService, type PresetName, type SetlistName } from './preset.servi
   templateUrl: './presets.component.html',
 })
 export class PresetsComponent {
-  private readonly presetService = inject(PresetService);
+  protected readonly presetService = inject(PresetService);
 
   protected readonly setlists = signal<SetlistName[]>([]);
   protected readonly selectedSetlist = signal(0);
@@ -22,7 +22,22 @@ export class PresetsComponent {
   protected readonly hasPresets = computed(() => this.presets().length > 0);
 
   constructor() {
-    void this.loadSetlists();
+    void this.initialize();
+  }
+
+  protected async connectDevice(): Promise<void> {
+    this.loadingSetlists.set(true);
+    this.errorMessage.set(null);
+
+    try {
+      await this.presetService.connect();
+      await this.loadSetlists();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.errorMessage.set(`HX-Gerät konnte nicht verbunden werden: ${message}`);
+    } finally {
+      this.loadingSetlists.set(false);
+    }
   }
 
   protected async loadSetlists(): Promise<void> {
@@ -57,6 +72,8 @@ export class PresetsComponent {
     }
 
     this.selectedSetlist.set(setlist);
+    this.presets.set([]);
+    this.selectedPreset.set(null);
   }
 
   protected async loadPresets(): Promise<void> {
@@ -99,6 +116,13 @@ export class PresetsComponent {
       this.errorMessage.set(`Preset konnte nicht aktiviert werden: ${message}`);
     } finally {
       this.selectingPreset.set(false);
+    }
+  }
+
+  private async initialize(): Promise<void> {
+    await this.presetService.initialize();
+    if (this.presetService.connected()) {
+      await this.loadSetlists();
     }
   }
 }

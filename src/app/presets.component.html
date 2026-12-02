@@ -2,6 +2,20 @@
   <h1>Presets</h1>
 
   <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+    <button
+      type="button"
+      (click)="connectDevice()"
+      [disabled]="loadingSetlists() || presetService.connected()"
+    >
+      @if (presetService.connected()) {
+        HX verbunden
+      } @else if (loadingSetlists()) {
+        Verbinde...
+      } @else {
+        HX verbinden
+      }
+    </button>
+
     <button type="button" (click)="loadSetlists()" [disabled]="loadingSetlists()">
       @if (loadingSetlists()) {
         Lädt Setlists...
@@ -27,6 +41,8 @@
       }
     </button>
   </div>
+
+  <p>{{ presetService.connectionMessage() }}</p>
 
   @if (errorMessage()) {
     <p style="color: #ff4a3d">{{ errorMessage() }}</p>
