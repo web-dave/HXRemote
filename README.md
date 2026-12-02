@@ -61,3 +61,10 @@ veraltet sein.
 HXRemote ist nicht mit Line 6 verbunden. „HX Stomp“ und „Helix“ sind Marken der jeweiligen
 Rechteinhaber. WebUSB teilt die proprietäre USB-Schnittstelle exklusiv mit dem Browser; schließe
 HX Edit oder andere Programme, die dasselbe USB-Interface verwenden.
+
+## Upcoming features
+
+- Preset Signal Flow view (in Arbeit)
+- Erweiterte Preset-Bearbeitung
+- Synchronisation des aktiven Presets mit dem Gerät
+- Verbesserte MIDI-Integration
