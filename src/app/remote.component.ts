@@ -1,5 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MidiService } from './midi.service';
+import { PresetService } from './preset.service';
 
 @Component({
   templateUrl: './remote.component.html',
@@ -7,9 +8,10 @@ import { MidiService } from './midi.service';
 })
 export class RemoteComponent {
   fsActive: boolean[] = [false, false, false];
-  midi = inject(MidiService);
+  protected readonly midi = inject(MidiService);
+  protected readonly presetService = inject(PresetService);
 
-  sendMidiCC(controller: number, value: number) {
+  sendMidiCC(controller: number, value: number): void {
     switch (controller) {
       case 49:
         value = this.fsActive[0] ? 127 : 0;

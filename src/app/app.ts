@@ -1,11 +1,34 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { PresetService } from './preset.service';
 
 @Component({
   selector: 'hx-root',
-  imports: [RouterOutlet],
-  template: `<router-outlet />`,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  template: `
+    <nav style="display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #303030">
+      <a routerLink="/remote" routerLinkActive="active">Remote</a>
+      <a routerLink="/presets" routerLinkActive="active">Presets</a>
+    </nav>
+    <router-outlet />
+  `,
 })
 export class App {
   protected readonly title = signal('HXRemote');
+  private readonly presetService = inject(PresetService);
+
+  constructor() {
+    void this.initializeCurrentPreset();
+  }
+
+  private async initializeCurrentPreset(): Promise<void> {
+    try {
+      const setlists = await this.presetService.listSetlists();
+      const setlist = setlists.setlists[0]?.index ?? 0;
+      const response = await this.presetService.listPresetNames(setlist);
+      await this.presetService.initializeActivePreset(response.presets, setlist);
+    } catch (error) {
+      console.warn('Aktuelles Preset konnte beim App-Start nicht geprüft werden:', error);
+    }
+  }
 }
