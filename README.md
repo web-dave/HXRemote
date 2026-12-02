@@ -16,7 +16,7 @@ Das UI ist von https://github.com/jonsolberg/hxstompcontrol inspiriert.
 ## Voraussetzungen
 
 - Ein HX Gerät muss per USB verbunden sein.
-- Chrome oder Edge; Safari und Firefox unterstützen WebUSB derzeit nicht.
+- Chrome oder Edge (Safari und Firefox unterstützen WebUSB derzeit nicht).
 - Die Website muss über HTTPS oder `localhost` geöffnet werden.
 - Unterstützte Geräte:
   - HX Stomp
